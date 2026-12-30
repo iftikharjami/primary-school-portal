@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Primary School Student Portal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f6f9;
+    }
+    /* Custom scrollbar for sidebar */
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+    }
+    .sidebar-bg {
+      background-color: #0b1a33;
+    }
+    .nav-item-active {
+      background-color: rgba(255, 255, 255, 0.12);
+      border-left: 3px solid #3b82f6;
+    }
+    .submenu-transition {
+      transition: max-height 0.25s ease-out, opacity 0.2s ease-out;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center">
+          <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium transition">Cancel</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 text-sm font-medium transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Profile Modal -->
+  <div id="profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="bg-[#0b1a33] text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="text-lg font-semibold flex items-center gap-2">
+          <i class="fa-solid fa-id-card"></i> Student Profile
+        </h3>
+        <button id="profile-close" class="text-slate-300 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="profile-body" class="p-6 space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Edit Student Modal -->
+  <div id="edit-student-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-xl w-full overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-[#0b1a33] text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="text-lg font-semibold"><i class="fa-solid fa-user-pen mr-2"></i>Edit Student Details</h3>
+        <button id="edit-student-close" class="text-slate-300 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="edit-student-form" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+        <input type="hidden" id="edit-id" />
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Full Name *</label>
+          <input type="text" id="edit-name" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Class *</label>
+          <select id="edit-class" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="Class 1">Class 1</option>
+            <option value="Class 2">Class 2</option>
+            <option value="Class 3">Class 3</option>
+            <option value="Class 4">Class 4</option>
+            <option value="Class 5">Class 5</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Roll / Serial *</label>
+          <input type="number" id="edit-roll" required min="1" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Date of Birth</label>
+          <input type="date" id="edit-dob" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Guardian Name</label>
+          <input type="text" id="edit-guardian" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Phone Number</label>
+          <input type="tel" id="edit-phone" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-medium text-slate-700 mb-1">Address</label>
+          <textarea id="edit-address" rows="2" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+        </div>
+        <div class="sm:col-span-2 flex justify-end gap-3 pt-2">
+          <button type="button" id="edit-student-cancel" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-medium">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AUTH SCREEN (Login / Sign Up) -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0b1a33] via-[#13294d] to-[#1e3a6e] p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="bg-[#0b1a33] text-white p-8 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center mx-auto mb-4">
+          <i class="fa-solid fa-graduation-cap text-3xl text-blue-400"></i>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight">Primary School Portal</h1>
+        <p class="text-slate-300 text-sm mt-1">Teacher & Admin Management System</p>
+      </div>
+
+      <div class="p-8">
+        <!-- Auth Tabs -->
+        <div class="flex border-b border-slate-200 mb-6">
+          <button id="tab-login" class="flex-1 pb-3 text-sm font-semibold border-b-2 border-blue-600 text-blue-600 transition">Login</button>
+          <button id="tab-register" class="flex-1 pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Email Address</label>
+            <div class="relative">
+              <i class="fa-solid fa-envelope absolute left-3 top-3 text-slate-400"></i>
+              <input type="email" id="login-email" required placeholder="teacher@school.edu" class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-3 top-3 text-slate-400"></i>
+              <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-[#0b1a33] hover:bg-[#162d55] text-white font-semibold rounded-lg transition shadow-md text-sm">
+            Sign In to Portal
+          </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Full Name</label>
+            <div class="relative">
+              <i class="fa-solid fa-user absolute left-3 top-3 text-slate-400"></i>
+              <input type="text" id="reg-name" required placeholder="Mr. Rahman" class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Email Address</label>
+            <div class="relative">
+              <i class="fa-solid fa-envelope absolute left-3 top-3 text-slate-400"></i>
+              <input type="email" id="reg-email" required placeholder="teacher@school.edu" class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password (min 6 chars)</label>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-3 top-3 text-slate-400"></i>
+              <input type="password" id="reg-password" required minlength="6" placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition shadow-md text-sm">
+            Create Teacher Account
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-slate-200 text-center">
+          <p class="text-xs text-slate-500 mb-3">Quick Preview Access</p>
+          <button id="guest-login-btn" class="w-full py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-lg text-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-user-shield text-blue-600"></i> Continue as Guest / Demo
+          </button>
+        </div>
+        <p id="auth-error" class="text-xs text-red-600 mt-4 text-center hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-shell" class="hidden min-h-screen flex">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR (Exact #0b1a33 dark navy style from reference) -->
+    <aside id="sidebar" class="sidebar-bg text-white w-64 flex-shrink-0 flex flex-col fixed inset-y-0 left-0 z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <!-- Brand Header -->
+      <div class="h-16 px-5 flex items-center justify-between border-b border-white/10">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center">
+            <i class="fa-solid fa-school text-white"></i>
+          </div>
+          <div>
+            <div class="font-bold text-sm leading-tight">Primary Portal</div>
+            <div class="text-[11px] text-slate-400">Online Database</div>
+          </div>
+        </div>
+        <button id="sidebar-close-btn" class="lg:hidden text-slate-300 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 overflow-y-auto sidebar-scroll py-4 space-y-1 text-sm">
+        <!-- 1. Dashboard -->
+        <button data-page="dashboard" class="nav-link w-full flex items-center gap-3.5 px-5 py-3 text-left text-slate-100 hover:bg-white/10 transition nav-item-active">
+          <i class="fa-solid fa-table-cells-large w-5 text-center text-base"></i>
+          <span class="font-medium">Dashboard</span>
+        </button>
+
+        <!-- 2. Academic Management (Expandable) -->
+        <div>
+          <button data-toggle="academic-menu" class="submenu-toggle w-full flex items-center justify-between px-5 py-3 text-left text-slate-100 hover:bg-white/10 transition">
+            <span class="flex items-center gap-3.5">
+              <i class="fa-solid fa-graduation-cap w-5 text-center text-base"></i>
+              <span class="font-medium">Academic Management</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-xs transition-transform duration-200"></i>
+          </button>
+          <div id="academic-menu" class="submenu-transition max-h-0 opacity-0 bg-black/20">
+            <button data-page="student-list" class="nav-link w-full flex items-center gap-3 pl-12 pr-5 py-2.5 text-left text-slate-300 hover:text-white hover:bg-white/5 transition text-[13px]">
+              <i class="fa-solid fa-list-ol w-4 text-center"></i> Student List
+            </button>
+            <button data-page="exam-results" class="nav-link w-full flex items-center gap-3 pl-12 pr-5 py-2.5 text-left text-slate-300 hover:text-white hover:bg-white/5 transition text-[13px]">
+              <i class="fa-solid fa-award w-4 text-center"></i> Exam Results
+            </button>
+            <button data-page="attendance" class="nav-link w-full flex items-center gap-3 pl-12 pr-5 py-2.5 text-left text-slate-300 hover:text-white hover:bg-white/5 transition text-[13px]">
+              <i class="fa-solid fa-calendar-check w-4 text-center"></i> Attendance
+            </button>
+            <button data-page="mark-settings" class="nav-link w-full flex items-center gap-3 pl-12 pr-5 py-2.5 text-left text-slate-300 hover:text-white hover:bg-white/5 transition text-[13px]">
+              <i class="fa-solid fa-sliders w-4 text-center"></i> Mark Settings
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Student Services (Expandable) -->
+        <div>
+          <button data-toggle="services-menu" class="submenu-toggle w-full flex items-center justify-between px-5 py-3 text-left text-slate-100 hover:bg-white/10 transition">
+            <span class="flex items-center gap-3.5">
+              <i class="fa-solid fa-hand-holding-heart w-5 text-center text-base"></i>
+              <span class="font-medium">Student Services</span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-xs transition-transform duration-200"></i>
+          </button>
+          <div id="services-menu" class="submenu-transition max-h-0 opacity-0 bg-black/20">
+            <button data-page="add-student" class="nav-link w-full flex items-center gap-3 pl-12 pr-5 py-2.5 text-left text-slate-300 hover:text-white hover:bg-white/5 transition text-[13px]">
+              <i class="fa-solid fa-user-plus w-4 text-center"></i> Add New Student
+            </button>
+            <button data-page="manage-students" class="nav-link w-full flex items-center gap-3 pl-12 pr-5 py-2.5 text-left text-slate-300 hover:text-white hover:bg-white/5 transition text-[13px]">
+              <i class="fa-solid fa-users-gear w-4 text-center"></i> Manage / Remove
+            </button>
+          </div>
+        </div>
+
+        <!-- 4. Financial Service -->
+        <button data-page="financial" class="nav-link w-full flex items-center gap-3.5 px-5 py-3 text-left text-slate-100 hover:bg-white/10 transition">
+          <i class="fa-solid fa-file-invoice-dollar w-5 text-center text-base"></i>
+          <span class="font-medium">Financial Service</span>
+        </button>
+
+        <!-- 5. Notice Board -->
+        <button data-page="notices" class="nav-link w-full flex items-center gap-3.5 px-5 py-3 text-left text-slate-100 hover:bg-white/10 transition">
+          <i class="fa-solid fa-bullhorn w-5 text-center text-base"></i>
+          <span class="font-medium">Notice Board</span>
+        </button>
+
+        <!-- 6. Facilities -->
+        <button data-page="facilities" class="nav-link w-full flex items-center gap-3.5 px-5 py-3 text-left text-slate-100 hover:bg-white/10 transition">
+          <i class="fa-solid fa-hashtag w-5 text-center text-base"></i>
+          <span class="font-medium">Facilities</span>
+        </button>
+
+        <!-- 7. Logout -->
+        <div class="pt-4 mt-4 border-t border-white/10">
+          <button id="logout-btn" class="w-full flex items-center gap-3.5 px-5 py-3 text-left text-slate-200 hover:bg-red-600/20 hover:text-red-300 transition">
+            <i class="fa-solid fa-right-from-bracket w-5 text-center text-base"></i>
+            <span class="font-medium">Logout</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- User Info Footer -->
+      <div class="p-4 border-t border-white/10 text-xs text-slate-300">
+        <div class="font-semibold text-white truncate" id="sidebar-user-name">Teacher</div>
+        <div class="truncate text-slate-400" id="sidebar-user-email">Loading...</div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 lg:ml-64 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <button id="sidebar-open-btn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+            <i class="fa-solid fa-bars text-lg"></i>
+          </button>
+          <h2 id="page-title" class="text-lg sm:text-xl font-bold text-slate-800">Dashboard</h2>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="db-status" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Online Sync
+          </span>
+        </div>
+      </header>
+
+      <!-- Dynamic Pages Container -->
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+
+        <!-- PAGE 1: DASHBOARD -->
+        <section id="page-dashboard" class="page-view space-y-6">
+          <!-- Welcome Banner -->
+          <div class="bg-gradient-to-r from-[#0b1a33] to-[#1e3a6e] text-white rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div>
+              <h3 class="text-xl font-bold">Welcome to Primary School Portal</h3>
+              <p class="text-slate-300 text-sm mt-1">Manage students, 3-term exam results, attendance percentages, fees & notices in real time.</p>
+            </div>
+            <button id="seed-data-btn" class="px-4 py-2.5 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 whitespace-nowrap shadow">
+              <i class="fa-solid fa-database"></i> Load Sample Data
+            </button>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-user-graduate"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-slate-500 uppercase">Total Students</p>
+                <p id="stat-students" class="text-2xl font-bold text-slate-800">0</p>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-calendar-check"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-slate-500 uppercase">Avg Attendance</p>
+                <p id="stat-attendance" class="text-2xl font-bold text-slate-800">0%</p>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-chalkboard"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-slate-500 uppercase">Active Classes</p>
+                <p id="stat-classes" class="text-2xl font-bold text-slate-800">5</p>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-bullhorn"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-slate-500 uppercase">Notices</p>
+                <p id="stat-notices" class="text-2xl font-bold text-slate-800">0</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Actions & Recent Notices -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+              <h4 class="font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fa-solid fa-bolt text-amber-500"></i> Quick Actions</h4>
+              <div class="grid grid-cols-2 gap-3 text-sm">
+                <button data-goto="add-student" class="quick-nav p-3 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 text-center transition font-medium">
+                  <i class="fa-solid fa-user-plus block text-lg mb-1"></i> Add Student
+                </button>
+                <button data-goto="attendance" class="quick-nav p-3 rounded-lg bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-center transition font-medium">
+                  <i class="fa-solid fa-check-double block text-lg mb-1"></i> Attendance
+                </button>
+                <button data-goto="exam-results" class="quick-nav p-3 rounded-lg bg-slate-50 hover:bg-purple-50 hover:text-purple-700 border border-slate-200 text-center transition font-medium">
+                  <i class="fa-solid fa-pen-to-square block text-lg mb-1"></i> Enter Marks
+                </button>
+                <button data-goto="mark-settings" class="quick-nav p-3 rounded-lg bg-slate-50 hover:bg-amber-50 hover:text-amber-700 border border-slate-200 text-center transition font-medium">
+                  <i class="fa-solid fa-sliders block text-lg mb-1"></i> Mark Setup
+                </button>
+              </div>
+            </div>
+
+            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h4 class="font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-bell text-blue-600"></i> Recent Notices</h4>
+                <button data-goto="notices" class="quick-nav text-xs font-semibold text-blue-600 hover:underline">View All</button>
+              </div>
+              <div id="dashboard-notices" class="space-y-3 text-sm">
+                <p class="text-slate-400 text-center py-6">No notices yet.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 2: STUDENT LIST (Serial-wise) -->
+        <section id="page-student-list" class="page-view hidden space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3 justify-between">
+            <div class="flex flex-col sm:flex-row gap-3 flex-1">
+              <div class="relative flex-1 max-w-sm">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-sm"></i>
+                <input type="text" id="list-search" placeholder="Search by name, roll or phone..." class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <select id="list-class-filter" class="px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="All">All Classes</option>
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5">Class 5</option>
+              </select>
+            </div>
+            <button data-goto="add-student" class="quick-nav px-4 py-2 bg-[#0b1a33] text-white rounded-lg text-sm font-medium hover:bg-[#162d55] transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-plus"></i> Add Student
+            </button>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 uppercase text-xs border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Roll/Serial</th>
+                    <th class="px-4 py-3">Student Name</th>
+                    <th class="px-4 py-3">Class</th>
+                    <th class="px-4 py-3">Guardian</th>
+                    <th class="px-4 py-3">Phone</th>
+                    <th class="px-4 py-3">Attendance %</th>
+                    <th class="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="student-list-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 3: EXAM RESULTS (3 Terms) -->
+        <section id="page-exam-results" class="page-view hidden space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+            <div class="flex flex-wrap gap-3">
+              <select id="result-class-select" class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5">Class 5</option>
+              </select>
+              <select id="result-term-select" class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="1st Term">1st Term Exam</option>
+                <option value="2nd Term">2nd Term Exam</option>
+                <option value="Final Term">Final Term Exam</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="result-max-badge" class="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-full font-medium"></span>
+              <button id="save-results-btn" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-floppy-disk"></i> Save Results
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead id="results-thead" class="bg-slate-50 text-slate-600 uppercase text-xs border-b border-slate-200"></thead>
+                <tbody id="results-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 4: ATTENDANCE -->
+        <section id="page-attendance" class="page-view hidden space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+            <div class="flex flex-wrap gap-3">
+              <select id="att-class-select" class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5">Class 5</option>
+              </select>
+              <input type="date" id="att-date-select" class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div class="flex gap-2">
+              <button id="att-mark-all-present" class="px-3 py-2 border border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg text-xs font-semibold transition">Mark All Present</button>
+              <button id="save-attendance-btn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-check"></i> Save Attendance
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 uppercase text-xs border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Roll</th>
+                    <th class="px-4 py-3">Student Name</th>
+                    <th class="px-4 py-3">Today's Status</th>
+                    <th class="px-4 py-3 text-right">Overall %</th>
+                  </tr>
+                </thead>
+                <tbody id="attendance-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 5: MARK SETTINGS (Customize per class) -->
+        <section id="page-mark-settings" class="page-view hidden space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h3 class="text-lg font-bold text-slate-800">Customize Marks per Class</h3>
+                <p class="text-xs text-slate-500">Set different full marks & pass marks for each class (e.g. Class 1-2 = 50, Class 3-5 = 100).</p>
+              </div>
+              <select id="settings-class-select" class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5">Class 5</option>
+              </select>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left mb-4">
+                <thead class="bg-slate-50 text-slate-600 uppercase text-xs border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Subject</th>
+                    <th class="px-4 py-3">Max / Full Marks</th>
+                    <th class="px-4 py-3">Pass Marks</th>
+                  </tr>
+                </thead>
+                <tbody id="mark-settings-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="save-mark-settings-btn" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-floppy-disk"></i> Save Class Settings
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 6: ADD NEW STUDENT -->
+        <section id="page-add-student" class="page-view hidden">
+          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm max-w-2xl mx-auto">
+            <h3 class="text-lg font-bold text-slate-800 mb-1 flex items-center gap-2">
+              <i class="fa-solid fa-user-plus text-blue-600"></i> Add New Student
+            </h3>
+            <p class="text-xs text-slate-500 mb-6">Fill out the details below to enroll a student into the online database.</p>
+
+            <form id="add-student-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Student Full Name *</label>
+                <input type="text" id="add-name" required placeholder="e.g. Ayesha Akter" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Class *</label>
+                <select id="add-class" required class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="Class 1">Class 1</option>
+                  <option value="Class 2">Class 2</option>
+                  <option value="Class 3">Class 3</option>
+                  <option value="Class 4">Class 4</option>
+                  <option value="Class 5">Class 5</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Roll / Serial Number *</label>
+                <input type="number" id="add-roll" required min="1" placeholder="e.g. 1" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Date of Birth</label>
+                <input type="date" id="add-dob" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Guardian Name</label>
+                <input type="text" id="add-guardian" placeholder="Father/Mother Name" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Phone Number</label>
+                <input type="tel" id="add-phone" placeholder="017XXXXXXXX" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block font-medium text-slate-700 mb-1">Address</label>
+                <textarea id="add-address" rows="2" placeholder="Village, Post Office, Upazila" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+              </div>
+              <div class="sm:col-span-2 pt-2 flex justify-end gap-3">
+                <button type="reset" class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 font-medium">Reset</button>
+                <button type="submit" class="px-6 py-2 bg-[#0b1a33] hover:bg-[#162d55] text-white rounded-lg font-semibold transition">
+                  Save Student
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- PAGE 7: MANAGE / REMOVE STUDENTS -->
+        <section id="page-manage-students" class="page-view hidden space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3 justify-between items-center">
+            <h3 class="font-bold text-slate-800">Manage Active & Remove Past Students</h3>
+            <select id="manage-class-filter" class="px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="All">All Classes</option>
+              <option value="Class 1">Class 1</option>
+              <option value="Class 2">Class 2</option>
+              <option value="Class 3">Class 3</option>
+              <option value="Class 4">Class 4</option>
+              <option value="Class 5">Class 5</option>
+            </select>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 uppercase text-xs border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Roll</th>
+                    <th class="px-4 py-3">Name</th>
+                    <th class="px-4 py-3">Class</th>
+                    <th class="px-4 py-3">Guardian Phone</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="manage-students-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 8: FINANCIAL SERVICE (Fees Tracker) -->
+        <section id="page-financial" class="page-view hidden space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3 justify-between items-center">
+            <div>
+              <h3 class="font-bold text-slate-800">School Fees & Tuition Tracker</h3>
+              <p class="text-xs text-slate-500">Click the status button to toggle between Paid and Due.</p>
+            </div>
+            <select id="fee-class-filter" class="px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="All">All Classes</option>
+              <option value="Class 1">Class 1</option>
+              <option value="Class 2">Class 2</option>
+              <option value="Class 3">Class 3</option>
+              <option value="Class 4">Class 4</option>
+              <option value="Class 5">Class 5</option>
+            </select>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 uppercase text-xs border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Roll</th>
+                    <th class="px-4 py-3">Student Name</th>
+                    <th class="px-4 py-3">Class</th>
+                    <th class="px-4 py-3">Monthly Fee (BDT)</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="fees-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 9: NOTICE BOARD -->
+        <section id="page-notices" class="page-view hidden space-y-6">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2"><i class="fa-solid fa-pen text-blue-600"></i> Post New Notice</h3>
+            <form id="notice-form" class="space-y-3 text-sm">
+              <input type="text" id="notice-title" required placeholder="Notice Title (e.g. Summer Vacation Announcement)" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+              <textarea id="notice-body" required rows="3" placeholder="Write the full notice message here..." class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+              <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2 bg-[#0b1a33] hover:bg-[#162d55] text-white rounded-lg font-semibold transition">Publish Notice</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="notices-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- PAGE 10: FACILITIES -->
+        <section id="page-facilities" class="page-view hidden space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+              <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-2xl mb-4">
+                <i class="fa-solid fa-book-open"></i>
+              </div>
+              <h4 class="font-bold text-slate-800 text-lg mb-2">School Library</h4>
+              <p class="text-sm text-slate-600">Well-stocked primary reading room with storybooks, Bangla & English literature, and picture encyclopedias.</p>
+              <span class="inline-block mt-4 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Available • Room 104</span>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+              <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl mb-4">
+                <i class="fa-solid fa-desktop"></i>
+              </div>
+              <h4 class="font-bold text-slate-800 text-lg mb-2">Computer Lab</h4>
+              <p class="text-sm text-slate-600">Interactive ICT corner introducing young learners to basic computer skills and educational multimedia.</p>
+              <span class="inline-block mt-4 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Available • Room 202</span>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+              <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mb-4">
+                <i class="fa-solid fa-futbol"></i>
+              </div>
+              <h4 class="font-bold text-slate-800 text-lg mb-2">Playground</h4>
+              <p class="text-sm text-slate-600">Safe, spacious outdoor field for daily assembly, physical education, football, and annual sports day.</p>
+              <span class="inline-block mt-4 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Open • East Wing</span>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Firebase + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signInAnonymously,
+      signInWithCustomToken,
+      updateProfile,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Environment Firebase Setup
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'primary-school-portal';
+    const firebaseConfig = JSON.parse(__firebase_config);
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Default Subjects & Mark Settings
+    const SUBJECTS = ['Bangla', 'English', 'Mathematics', 'Science', 'Religion'];
+    const DEFAULT_MARK_SETTINGS = {
+      'Class 1': { Bangla: { max: 50, pass: 20 }, English: { max: 50, pass: 20 }, Mathematics: { max: 50, pass: 20 }, Science: { max: 50, pass: 20 }, Religion: { max: 50, pass: 20 } },
+      'Class 2': { Bangla: { max: 50, pass: 20 }, English: { max: 50, pass: 20 }, Mathematics: { max: 50, pass: 20 }, Science: { max: 50, pass: 20 }, Religion: { max: 50, pass: 20 } },
+      'Class 3': { Bangla: { max: 100, pass: 33 }, English: { max: 100, pass: 33 }, Mathematics: { max: 100, pass: 33 }, Science: { max: 100, pass: 33 }, Religion: { max: 100, pass: 33 } },
+      'Class 4': { Bangla: { max: 100, pass: 33 }, English: { max: 100, pass: 33 }, Mathematics: { max: 100, pass: 33 }, Science: { max: 100, pass: 33 }, Religion: { max: 100, pass: 33 } },
+      'Class 5': { Bangla: { max: 100, pass: 33 }, English: { max: 100, pass: 33 }, Mathematics: { max: 100, pass: 33 }, Science: { max: 100, pass: 33 }, Religion: { max: 100, pass: 33 } }
+    };
+
+    // App State
+    let currentUser = null;
+    let students = [];
+    let attendanceRecords = {}; // { "date_class": { studentId: "Present" | "Absent" | "Late" } }
+    let resultsRecords = {};    // { "class_term": { studentId: { Bangla: 80, ... } } }
+    let markSettings = JSON.parse(JSON.stringify(DEFAULT_MARK_SETTINGS));
+    let notices = [];
+    let fees = {};              // { studentId: { amount: 500, status: "Paid"|"Due" } }
+    let unsubs = [];
+
+    // Firestore Path Helper (Rule 1)
+    const pubCol = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
+    const pubDoc = (name, id) => doc(db, 'artifacts', appId, 'public', 'data', name, id);
+
+    // UI Helpers
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        info: 'bg-[#0b1a33] text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-lg shadow-lg text-sm font-medium flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-xmark' : 'fa-circle-check'}"></i><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+      document.getElementById('confirm-cancel').onclick = cleanup;
+      document.getElementById('confirm-ok').onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // Navigation
+    const pageTitles = {
+      'dashboard': 'Dashboard',
+      'student-list': 'Student List',
+      'exam-results': 'Exam Results',
+      'attendance': 'Attendance',
+      'mark-settings': 'Mark Settings',
+      'add-student': 'Add New Student',
+      'manage-students': 'Manage / Remove Students',
+      'financial': 'Financial Service',
+      'notices': 'Notice Board',
+      'facilities': 'Facilities'
+    };
+
+    function navigateTo(pageId) {
+      document.querySelectorAll('.page-view').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`page-${pageId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.getElementById('page-title').textContent = pageTitles[pageId] || 'Portal';
+      document.querySelectorAll('.nav-link').forEach(btn => {
+        btn.classList.toggle('nav-item-active', btn.dataset.page === pageId);
+      });
+
+      // Close mobile sidebar
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+
+      // Render active page
+      if (pageId === 'dashboard') renderDashboard();
+      if (pageId === 'student-list') renderStudentList();
+      if (pageId === 'exam-results') renderResultsPage();
+      if (pageId === 'attendance') renderAttendancePage();
+      if (pageId === 'mark-settings') renderMarkSettingsPage();
+      if (pageId === 'manage-students') renderManageStudents();
+      if (pageId === 'financial') renderFeesPage();
+      if (pageId === 'notices') renderNoticesPage();
+    }
+
+    // Sidebar Toggles
+    document.querySelectorAll('.submenu-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const menu = document.getElementById(btn.dataset.toggle);
+        const icon = btn.querySelector('.fa-chevron-right');
+        const isOpen = menu.style.maxHeight && menu.style.maxHeight !== '0px';
+        if (isOpen) {
+          menu.style.maxHeight = '0px';
+          menu.style.opacity = '0';
+          icon.classList.remove('rotate-90');
+        } else {
+          menu.style.maxHeight = menu.scrollHeight + 'px';
+          menu.style.opacity = '1';
+          icon.classList.add('rotate-90');
+        }
+      });
+    });
+
+    document.querySelectorAll('.nav-link').forEach(btn => {
+      btn.addEventListener('click', () => navigateTo(btn.dataset.page));
+    });
+    document.querySelectorAll('.quick-nav').forEach(btn => {
+      btn.addEventListener('click', () => navigateTo(btn.dataset.goto));
+    });
+
+    document.getElementById('sidebar-open-btn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    });
+    document.getElementById('sidebar-close-btn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    });
+    document.getElementById('sidebar-backdrop').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    });
+
+    // Auth Tabs
+    document.getElementById('tab-login').addEventListener('click', () => {
+      document.getElementById('login-form').classList.remove('hidden');
+      document.getElementById('register-form').classList.add('hidden');
+      document.getElementById('tab-login').classList.add('border-blue-600', 'text-blue-600');
+      document.getElementById('tab-register').classList.remove('border-blue-600', 'text-blue-600');
+      document.getElementById('auth-error').classList.add('hidden');
+    });
+    document.getElementById('tab-register').addEventListener('click', () => {
+      document.getElementById('register-form').classList.remove('hidden');
+      document.getElementById('login-form').classList.add('hidden');
+      document.getElementById('tab-register').classList.add('border-blue-600', 'text-blue-600');
+      document.getElementById('tab-login').classList.remove('border-blue-600', 'text-blue-600');
+      document.getElementById('auth-error').classList.add('hidden');
+    });
+
+    // Auth Actions
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        showToast('Logged in successfully!');
+      } catch (err) {
+        const errEl = document.getElementById('auth-error');
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(cred.user, { displayName: name });
+        showToast('Account created successfully!');
+      } catch (err) {
+        const errEl = document.getElementById('auth-error');
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('guest-login-btn').addEventListener('click', async () => {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        showToast('Signed in as Guest Teacher');
+      } catch (err) {
+        const errEl = document.getElementById('auth-error');
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await signOut(auth);
+      showToast('Logged out successfully', 'info');
+    });
+
+    // Clear listeners
+    function clearSubscriptions() {
+      unsubs.forEach(fn => fn());
+      unsubs = [];
+    }
+
+    // Attach Real-time Firestore Listeners
+    function startDataSync() {
+      if (!currentUser) return;
+      clearSubscriptions();
+
+      unsubs.push(onSnapshot(pubCol('students'), (snap) => {
+        students = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        students.sort((a, b) => a.className.localeCompare(b.className) || (a.roll - b.roll));
+        renderAllVisible();
+      }, (err) => console.error('Students sync error:', err)));
+
+      unsubs.push(onSnapshot(pubCol('attendance'), (snap) => {
+        attendanceRecords = {};
+        snap.docs.forEach(d => { attendanceRecords[d.id] = d.data().records || {}; });
+        renderAllVisible();
+      }, (err) => console.error('Attendance sync error:', err)));
+
+      unsubs.push(onSnapshot(pubCol('results'), (snap) => {
+        resultsRecords = {};
+        snap.docs.forEach(d => { resultsRecords[d.id] = d.data().marks || {}; });
+        renderAllVisible();
+      }, (err) => console.error('Results sync error:', err)));
+
+      unsubs.push(onSnapshot(pubDoc('settings', 'marks'), (snap) => {
+        if (snap.exists()) {
+          markSettings = { ...JSON.parse(JSON.stringify(DEFAULT_MARK_SETTINGS)), ...snap.data() };
+        }
+        renderAllVisible();
+      }, (err) => console.error('Settings sync error:', err)));
+
+      unsubs.push(onSnapshot(pubCol('notices'), (snap) => {
+        notices = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        notices.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderAllVisible();
+      }, (err) => console.error('Notices sync error:', err)));
+
+      unsubs.push(onSnapshot(pubCol('fees'), (snap) => {
+        fees = {};
+        snap.docs.forEach(d => { fees[d.id] = d.data(); });
+        renderAllVisible();
+      }, (err) => console.error('Fees sync error:', err)));
+    }
+
+    function renderAllVisible() {
+      renderDashboard();
+      if (!document.getElementById('page-student-list').classList.contains('hidden')) renderStudentList();
+      if (!document.getElementById('page-exam-results').classList.contains('hidden')) renderResultsPage();
+      if (!document.getElementById('page-attendance').classList.contains('hidden')) renderAttendancePage();
+      if (!document.getElementById('page-mark-settings').classList.contains('hidden')) renderMarkSettingsPage();
+      if (!document.getElementById('page-manage-students').classList.contains('hidden')) renderManageStudents();
+      if (!document.getElementById('page-financial').classList.contains('hidden')) renderFeesPage();
+      if (!document.getElementById('page-notices').classList.contains('hidden')) renderNoticesPage();
+    }
+
+    // Helper: Calculate Attendance Percentage for a Student
+    function getStudentAttendancePct(studentId) {
+      let totalDays = 0;
+      let presentDays = 0;
+      Object.values(attendanceRecords).forEach(dayMap => {
+        if (dayMap && dayMap[studentId]) {
+          totalDays++;
+          if (dayMap[studentId] === 'Present' || dayMap[studentId] === 'Late') {
+            presentDays++;
+          }
+        }
+      });
+      if (totalDays === 0) return { pct: 0, total: 0, present: 0 };
+      return { pct: Math.round((presentDays / totalDays) * 100), total: totalDays, present: presentDays };
+    }
+
+    // Helper: Grade Calculation
+    function getGrade(pct) {
+      if (pct >= 80) return { g: 'A+', gpa: '5.00', color: 'text-emerald-700 bg-emerald-50' };
+      if (pct >= 70) return { g: 'A', gpa: '4.00', color: 'text-blue-700 bg-blue-50' };
+      if (pct >= 60) return { g: 'A-', gpa: '3.50', color: 'text-indigo-700 bg-indigo-50' };
+      if (pct >= 50) return { g: 'B', gpa: '3.00', color: 'text-amber-700 bg-amber-50' };
+      if (pct >= 40) return { g: 'C', gpa: '2.00', color: 'text-orange-700 bg-orange-50' };
+      if (pct >= 33) return { g: 'D', gpa: '1.00', color: 'text-slate-700 bg-slate-100' };
+      return { g: 'F', gpa: '0.00', color: 'text-red-700 bg-red-50' };
+    }
+
+    // Render Dashboard
+    function renderDashboard() {
+      document.getElementById('stat-students').textContent = students.length;
+      document.getElementById('stat-notices').textContent = notices.length;
+
+      let totalPct = 0, count = 0;
+      students.forEach(s => {
+        const att = getStudentAttendancePct(s.id);
+        if (att.total > 0) { totalPct += att.pct; count++; }
+      });
+      document.getElementById('stat-attendance').textContent = count > 0 ? `${Math.round(totalPct / count)}%` : '0%';
+
+      const noticesEl = document.getElementById('dashboard-notices');
+      if (notices.length === 0) {
+        noticesEl.innerHTML = `<p class="text-slate-400 text-center py-6">No notices posted yet. Use "Load Sample Data" or post a notice.</p>`;
+      } else {
+        noticesEl.innerHTML = notices.slice(0, 3).map(n => `
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="font-semibold text-slate-800">${n.title}</div>
+            <div class="text-xs text-slate-500 mt-1 line-clamp-2">${n.body}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Render Student List
+    function renderStudentList() {
+      const search = document.getElementById('list-search').value.toLowerCase();
+      const cls = document.getElementById('list-class-filter').value;
+      const tbody = document.getElementById('student-list-tbody');
+
+      const filtered = students.filter(s => {
+        const matchClass = cls === 'All' || s.className === cls;
+        const matchSearch = s.name.toLowerCase().includes(search) || String(s.roll).includes(search) || (s.phone || '').includes(search);
+        return matchClass && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No students found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const att = getStudentAttendancePct(s.id);
+        const badgeColor = att.pct >= 75 ? 'bg-emerald-50 text-emerald-700' : (att.total === 0 ? 'bg-slate-100 text-slate-500' : 'bg-red-50 text-red-700');
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-4 py-3 font-semibold text-slate-700">#${s.roll}</td>
+            <td class="px-4 py-3 font-medium text-slate-900">${s.name}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-medium">${s.className}</span></td>
+            <td class="px-4 py-3 text-slate-600">${s.guardian || '-'}</td>
+            <td class="px-4 py-3 text-slate-600">${s.phone || '-'}</td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${badgeColor}">${att.total > 0 ? att.pct + '%' : 'N/A'}</span></td>
+            <td class="px-4 py-3 text-right">
+              <button onclick="window.viewProfile('${s.id}')" class="text-xs font-semibold text-blue-600 hover:underline">View Profile</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+    document.getElementById('list-search').addEventListener('input', renderStudentList);
+    document.getElementById('list-class-filter').addEventListener('change', renderStudentList);
+
+    window.viewProfile = (id) => {
+      const s = students.find(x => x.id === id);
+      if (!s) return;
+      const att = getStudentAttendancePct(s.id);
+      const fee = fees[s.id] || { amount: 500, status: 'Due' };
+      document.getElementById('profile-body').innerHTML = `
+        <div class="flex items-center gap-4 pb-4 border-b border-slate-100">
+          <div class="w-14 h-14 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-2xl font-bold">${s.name.charAt(0)}</div>
+          <div>
+            <h4 class="text-lg font-bold text-slate-900">${s.name}</h4>
+            <p class="text-slate-500">${s.className} • Roll #${s.roll}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><span class="text-slate-500 block text-xs">Date of Birth</span><span class="font-medium">${s.dob || '-'}</span></div>
+          <div><span class="text-slate-500 block text-xs">Guardian</span><span class="font-medium">${s.guardian || '-'}</span></div>
+          <div><span class="text-slate-500 block text-xs">Phone</span><span class="font-medium">${s.phone || '-'}</span></div>
+          <div><span class="text-slate-500 block text-xs">Attendance</span><span class="font-medium">${att.pct}% (${att.present}/${att.total} days)</span></div>
+          <div class="col-span-2"><span class="text-slate-500 block text-xs">Address</span><span class="font-medium">${s.address || '-'}</span></div>
+          <div><span class="text-slate-500 block text-xs">Fee Status</span><span class="font-semibold ${fee.status === 'Paid' ? 'text-emerald-600' : 'text-red-600'}">${fee.status} (${fee.amount} BDT)</span></div>
+        </div>
+      `;
+      const modal = document.getElementById('profile-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+    document.getElementById('profile-close').addEventListener('click', () => {
+      document.getElementById('profile-modal').classList.add('hidden');
+      document.getElementById('profile-modal').classList.remove('flex');
+    });
+
+    // Add Student
+    document.getElementById('add-student-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const data = {
+        name: document.getElementById('add-name').value.trim(),
+        className: document.getElementById('add-class').value,
+        roll: parseInt(document.getElementById('add-roll').value, 10),
+        dob: document.getElementById('add-dob').value,
+        guardian: document.getElementById('add-guardian').value.trim(),
+        phone: document.getElementById('add-phone').value.trim(),
+        address: document.getElementById('add-address').value.trim(),
+        createdAt: Date.now()
+      };
+      try {
+        await addDoc(pubCol('students'), data);
+        e.target.reset();
+        showToast('Student added successfully!');
+        navigateTo('student-list');
+      } catch (err) {
+        showToast('Error adding student: ' + err.message, 'error');
+      }
+    });
+
+    // Manage / Remove Students
+    function renderManageStudents() {
+      const cls = document.getElementById('manage-class-filter').value;
+      const tbody = document.getElementById('manage-students-tbody');
+      const filtered = students.filter(s => cls === 'All' || s.className === cls);
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No students to manage.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-semibold">#${s.roll}</td>
+          <td class="px-4 py-3 font-medium text-slate-900">${s.name}</td>
+          <td class="px-4 py-3">${s.className}</td>
+          <td class="px-4 py-3 text-slate-600">${s.phone || '-'}</td>
+          <td class="px-4 py-3 text-right space-x-2">
+            <button onclick="window.openEditStudent('${s.id}')" class="px-2.5 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold">Edit</button>
+            <button onclick="window.removeStudent('${s.id}', '${s.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold">Remove</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+    document.getElementById('manage-class-filter').addEventListener('change', renderManageStudents);
+
+    window.openEditStudent = (id) => {
+      const s = students.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('edit-id').value = s.id;
+      document.getElementById('edit-name').value = s.name;
+      document.getElementById('edit-class').value = s.className;
+      document.getElementById('edit-roll').value = s.roll;
+      document.getElementById('edit-dob').value = s.dob || '';
+      document.getElementById('edit-guardian').value = s.guardian || '';
+      document.getElementById('edit-phone').value = s.phone || '';
+      document.getElementById('edit-address').value = s.address || '';
+      const modal = document.getElementById('edit-student-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+    const closeEdit = () => {
+      document.getElementById('edit-student-modal').classList.add('hidden');
+      document.getElementById('edit-student-modal').classList.remove('flex');
+    };
+    document.getElementById('edit-student-close').addEventListener('click', closeEdit);
+    document.getElementById('edit-student-cancel').addEventListener('click', closeEdit);
+
+    document.getElementById('edit-student-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      try {
+        await updateDoc(pubDoc('students', id), {
+          name: document.getElementById('edit-name').value.trim(),
+          className: document.getElementById('edit-class').value,
+          roll: parseInt(document.getElementById('edit-roll').value, 10),
+          dob: document.getElementById('edit-dob').value,
+          guardian: document.getElementById('edit-guardian').value.trim(),
+          phone: document.getElementById('edit-phone').value.trim(),
+          address: document.getElementById('edit-address').value.trim()
+        });
+        closeEdit();
+        showToast('Student updated successfully!');
+      } catch (err) {
+        showToast('Update failed: ' + err.message, 'error');
+      }
+    });
+
+    window.removeStudent = (id, name) => {
+      showConfirm('Remove Student', `Are you sure you want to permanently remove "${name}" from the portal?`, async () => {
+        try {
+          await deleteDoc(pubDoc('students', id));
+          showToast('Student removed');
+        } catch (err) {
+          showToast('Delete failed: ' + err.message, 'error');
+        }
+      });
+    };
+
+    // Exam Results Page
+    function renderResultsPage() {
+      const cls = document.getElementById('result-class-select').value;
+      const term = document.getElementById('result-term-select').value;
+      const key = `${cls}_${term}`.replace(/\s+/g, '_');
+      const clsSettings = markSettings[cls] || DEFAULT_MARK_SETTINGS[cls];
+      const totalMax = SUBJECTS.reduce((sum, sub) => sum + (clsSettings[sub]?.max || 100), 0);
+      document.getElementById('result-max-badge').textContent = `Total Full Marks: ${totalMax}`;
+
+      const thead = document.getElementById('results-thead');
+      thead.innerHTML = `
+        <tr>
+          <th class="px-3 py-3">Roll</th>
+          <th class="px-3 py-3">Name</th>
+          ${SUBJECTS.map(sub => `<th class="px-2 py-3 text-center">${sub}<div class="text-[10px] font-normal text-slate-400">/${clsSettings[sub]?.max || 100}</div></th>`).join('')}
+          <th class="px-3 py-3 text-center">Total</th>
+          <th class="px-3 py-3 text-center">%</th>
+          <th class="px-3 py-3 text-center">Grade</th>
+        </tr>
+      `;
+
+      const tbody = document.getElementById('results-tbody');
+      const clsStudents = students.filter(s => s.className === cls);
+      const savedMarks = resultsRecords[key] || {};
+
+      if (clsStudents.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${SUBJECTS.length + 5}" class="px-4 py-8 text-center text-slate-400">No students in ${cls}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = clsStudents.map(s => {
+        const sMarks = savedMarks[s.id] || {};
+        let sum = 0;
+        const inputs = SUBJECTS.map(sub => {
+          const val = sMarks[sub] !== undefined ? sMarks[sub] : '';
+          const max = clsSettings[sub]?.max || 100;
+          if (val !== '') sum += Number(val);
+          return `<td class="px-1.5 py-2 text-center"><input type="number" min="0" max="${max}" data-student="${s.id}" data-subject="${sub}" value="${val}" class="result-input w-16 px-1.5 py-1 text-center border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-xs" /></td>`;
+        }).join('');
+        const pct = totalMax > 0 ? Math.round((sum / totalMax) * 100) : 0;
+        const grade = getGrade(pct);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-semibold">#${s.roll}</td>
+            <td class="px-3 py-2 font-medium whitespace-nowrap">${s.name}</td>
+            ${inputs}
+            <td class="px-3 py-2 text-center font-bold">${sum}</td>
+            <td class="px-3 py-2 text-center font-medium">${pct}%</td>
+            <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${grade.color}">${grade.g}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+    document.getElementById('result-class-select').addEventListener('change', renderResultsPage);
+    document.getElementById('result-term-select').addEventListener('change', renderResultsPage);
+
+    document.getElementById('save-results-btn').addEventListener('click', async () => {
+      const cls = document.getElementById('result-class-select').value;
+      const term = document.getElementById('result-term-select').value;
+      const key = `${cls}_${term}`.replace(/\s+/g, '_');
+      const marks = {};
+      document.querySelectorAll('.result-input').forEach(inp => {
+        const sid = inp.dataset.student;
+        const sub = inp.dataset.subject;
+        if (!marks[sid]) marks[sid] = {};
+        if (inp.value !== '') marks[sid][sub] = Number(inp.value);
+      });
+      try {
+        await setDoc(pubDoc('results', key), { className: cls, term, marks, updatedAt: Date.now() });
+        showToast(`${cls} - ${term} results saved!`);
+      } catch (err) {
+        showToast('Error saving results: ' + err.message, 'error');
+      }
+    });
+
+    // Attendance Page
+    const todayStr = new Date().toISOString().split('T')[0];
+    document.getElementById('att-date-select').value = todayStr;
+
+    function renderAttendancePage() {
+      const cls = document.getElementById('att-class-select').value;
+      const date = document.getElementById('att-date-select').value || todayStr;
+      const key = `${date}_${cls}`.replace(/\s+/g, '_');
+      const dayRec = attendanceRecords[key] || {};
+      const clsStudents = students.filter(s => s.className === cls);
+      const tbody = document.getElementById('attendance-tbody');
+
+      if (clsStudents.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">No students in ${cls}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = clsStudents.map(s => {
+        const status = dayRec[s.id] || 'Present';
+        const att = getStudentAttendancePct(s.id);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-semibold">#${s.roll}</td>
+            <td class="px-4 py-3 font-medium">${s.name}</td>
+            <td class="px-4 py-3">
+              <div class="flex gap-2">
+                ${['Present', 'Absent', 'Late'].map(st => `
+                  <label class="cursor-pointer">
+                    <input type="radio" name="att-${s.id}" value="${st}" ${status === st ? 'checked' : ''} class="peer sr-only att-radio" data-student="${s.id}" />
+                    <span class="px-2.5 py-1 rounded-md border text-xs font-semibold transition
+                      ${st === 'Present' ? 'peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 border-slate-300 text-slate-600' : ''}
+                      ${st === 'Absent' ? 'peer-checked:bg-red-600 peer-checked:text-white peer-checked:border-red-600 border-slate-300 text-slate-600' : ''}
+                      ${st === 'Late' ? 'peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 border-slate-300 text-slate-600' : ''}
+                    ">${st}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </td>
+            <td class="px-4 py-3 text-right font-semibold ${att.pct >= 75 ? 'text-emerald-600' : 'text-slate-600'}">${att.total > 0 ? att.pct + '%' : 'N/A'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+    document.getElementById('att-class-select').addEventListener('change', renderAttendancePage);
+    document.getElementById('att-date-select').addEventListener('change', renderAttendancePage);
+
+    document.getElementById('att-mark-all-present').addEventListener('click', () => {
+      document.querySelectorAll('.att-radio[value="Present"]').forEach(r => r.checked = true);
+    });
+
+    document.getElementById('save-attendance-btn').addEventListener('click', async () => {
+      const cls = document.getElementById('att-class-select').value;
+      const date = document.getElementById('att-date-select').value || todayStr;
+      const key = `${date}_${cls}`.replace(/\s+/g, '_');
+      const records = {};
+      document.querySelectorAll('.att-radio:checked').forEach(r => {
+        records[r.dataset.student] = r.value;
+      });
+      try {
+        await setDoc(pubDoc('attendance', key), { className: cls, date, records, updatedAt: Date.now() });
+        showToast(`Attendance saved for ${cls} (${date})`);
+      } catch (err) {
+        showToast('Error saving attendance: ' + err.message, 'error');
+      }
+    });
+
+    // Mark Settings Page
+    function renderMarkSettingsPage() {
+      const cls = document.getElementById('settings-class-select').value;
+      const clsSettings = markSettings[cls] || DEFAULT_MARK_SETTINGS[cls];
+      document.getElementById('mark-settings-tbody').innerHTML = SUBJECTS.map(sub => `
+        <tr>
+          <td class="px-4 py-3 font-semibold text-slate-700">${sub}</td>
+          <td class="px-4 py-3"><input type="number" min="10" max="200" data-sub="${sub}" data-type="max" value="${clsSettings[sub]?.max || 100}" class="setting-input w-28 px-3 py-1.5 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500" /></td>
+          <td class="px-4 py-3"><input type="number" min="1" max="100" data-sub="${sub}" data-type="pass" value="${clsSettings[sub]?.pass || 33}" class="setting-input w-28 px-3 py-1.5 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500" /></td>
+        </tr>
+      `).join('');
+    }
+    document.getElementById('settings-class-select').addEventListener('change', renderMarkSettingsPage);
+
+    document.getElementById('save-mark-settings-btn').addEventListener('click', async () => {
+      const cls = document.getElementById('settings-class-select').value;
+      if (!markSettings[cls]) markSettings[cls] = {};
+      document.querySelectorAll('.setting-input').forEach(inp => {
+        const sub = inp.dataset.sub;
+        const type = inp.dataset.type;
+        if (!markSettings[cls][sub]) markSettings[cls][sub] = { max: 100, pass: 33 };
+        markSettings[cls][sub][type] = Number(inp.value);
+      });
+      try {
+        await setDoc(pubDoc('settings', 'marks'), markSettings);
+        showToast(`Mark settings saved for ${cls}!`);
+      } catch (err) {
+        showToast('Error saving settings: ' + err.message, 'error');
+      }
+    });
+
+    // Financial Service (Fees)
+    function renderFeesPage() {
+      const cls = document.getElementById('fee-class-filter').value;
+      const filtered = students.filter(s => cls === 'All' || s.className === cls);
+      const tbody = document.getElementById('fees-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No students found.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(s => {
+        const f = fees[s.id] || { amount: 500, status: 'Due' };
+        const isPaid = f.status === 'Paid';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-semibold">#${s.roll}</td>
+            <td class="px-4 py-3 font-medium">${s.name}</td>
+            <td class="px-4 py-3">${s.className}</td>
+            <td class="px-4 py-3 font-medium">${f.amount} BDT</td>
+            <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isPaid ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}">${f.status}</span></td>
+            <td class="px-4 py-3 text-right">
+              <button onclick="window.toggleFee('${s.id}', '${isPaid ? 'Due' : 'Paid'}')" class="px-3 py-1 rounded-lg border text-xs font-semibold transition ${isPaid ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'}">
+                Mark ${isPaid ? 'Due' : 'Paid'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+    document.getElementById('fee-class-filter').addEventListener('change', renderFeesPage);
+
+    window.toggleFee = async (studentId, newStatus) => {
+      try {
+        await setDoc(pubDoc('fees', studentId), { amount: 500, status: newStatus, updatedAt: Date.now() });
+        showToast(`Fee status updated to ${newStatus}`);
+      } catch (err) {
+        showToast('Error updating fee: ' + err.message, 'error');
+      }
+    };
+
+    // Notices Page
+    function renderNoticesPage() {
+      const container = document.getElementById('notices-list');
+      if (notices.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center text-slate-400 py-8">No notices published yet.</div>`;
+        return;
+      }
+      container.innerHTML = notices.map(n => `
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="font-bold text-slate-900">${n.title}</h4>
+              <button onclick="window.deleteNotice('${n.id}')" class="text-slate-400 hover:text-red-600 text-sm"><i class="fa-solid fa-trash"></i></button>
+            </div>
+            <p class="text-sm text-slate-600 mt-2 whitespace-pre-line">${n.body}</p>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-4">${n.createdAt ? new Date(n.createdAt).toLocaleDateString() : ''}</div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('notice-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await addDoc(pubCol('notices'), {
+          title: document.getElementById('notice-title').value.trim(),
+          body: document.getElementById('notice-body').value.trim(),
+          createdAt: Date.now()
+        });
+        e.target.reset();
+        showToast('Notice published!');
+      } catch (err) {
+        showToast('Error posting notice: ' + err.message, 'error');
+      }
+    });
+
+    window.deleteNotice = (id) => {
+      showConfirm('Delete Notice', 'Remove this notice permanently?', async () => {
+        try {
+          await deleteDoc(pubDoc('notices', id));
+          showToast('Notice deleted');
+        } catch (err) {
+          showToast('Delete failed: ' + err.message, 'error');
+        }
+      });
+    };
+
+    // Load Sample Data Button
+    document.getElementById('seed-data-btn').addEventListener('click', async () => {
+      if (!currentUser) return;
+      const samples = [
+        { name: 'Ayesha Akter', className: 'Class 1', roll: 1, dob: '2019-03-12', guardian: 'Kamal Uddin', phone: '01711000001', address: 'Dighirpar' },
+        { name: 'Tanvir Ahmed', className: 'Class 1', roll: 2, dob: '2019-06-20', guardian: 'Mizanur Rahman', phone: '01711000002', address: 'Dighirpar' },
+        { name: 'Nusrat Jahan', className: 'Class 2', roll: 1, dob: '2018-01-15', guardian: 'Abul Kalam', phone: '01711000003', address: 'Tongibari' },
+        { name: 'Samiul Islam', className: 'Class 3', roll: 1, dob: '2017-09-08', guardian: 'Rafiqul Islam', phone: '01711000004', address: 'Munshiganj' },
+        { name: 'Mim Akter', className: 'Class 4', roll: 1, dob: '2016-04-22', guardian: 'Shahidul Islam', phone: '01711000005', address: 'Dighirpar' },
+        { name: 'Fahim Hasan', className: 'Class 5', roll: 1, dob: '2015-11-30', guardian: 'Anwar Hossain', phone: '01711000006', address: 'Munshiganj' }
+      ];
+      try {
+        for (const s of samples) {
+          await addDoc(pubCol('students'), { ...s, createdAt: Date.now() });
+        }
+        await addDoc(pubCol('notices'), {
+          title: '1st Term Exam Schedule Published',
+          body: 'The 1st Term Examination for Classes 1 to 5 will begin next Sunday at 9:00 AM. All students must bring their admit cards.',
+          createdAt: Date.now()
+        });
+        showToast('Sample students & notice loaded!');
+      } catch (err) {
+        showToast('Error loading sample data: ' + err.message, 'error');
+      }
+    });
+
+    // Auth State Observer
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        document.getElementById('sidebar-user-name').textContent = user.displayName || (user.isAnonymous ? 'Guest Teacher' : 'Teacher');
+        document.getElementById('sidebar-user-email').textContent = user.email || user.uid;
+        startDataSync();
+        navigateTo('dashboard');
+      } else {
+        clearSubscriptions();
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
